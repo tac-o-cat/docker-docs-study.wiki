@@ -1,7 +1,6 @@
 # 🗺️ Roadmap
-- 1주차(6/27): get stated
-- 2주차(7/4): language-specific guides에서 하나 골라서 따라해 보기, discussions 활용해 보기(optional) 
-- 3주차
+- 1주차(6/27): [get started](https://docs.docker.com/get-started/)
+- 2주차(7/4): [language-specific guides](https://docs.docker.com/language/)에서 하나 골라서 따라해 보기, discussions 활용해 보기(optional) 
 
 # 📝 Note
 - 위키 페이지는 자유롭게 사용해주세요.
