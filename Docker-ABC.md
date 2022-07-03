@@ -94,4 +94,49 @@ WEEK 2
 - `CMD`: 컨테이너에서 이미지가 실행될 때 어떤 커맨드를 사용하는지를 설정
 - `.dockerignore`: 이미지 빌드 시 ignore할 파일 목록을 명시하는 파일
 - docker build의 `--tag`: 생성할 이미지를 명명하고 태그를 추가할 때 사용하는 옵셔널한 플래그.
-- 
+
+### Run your image as a container
+- 컨테이너는 호스트 머신과 분리된, 자기만의 프로세스/네트워킹/파일시스템을 갖는다. 컨테이너를 띄워 이미지를 실행할 수 있다.
+- `docker run [이미지이름]`: 컨테이너에서 이미지를 실행하는 커맨드
+- `--publish [호스트 포트]:[컨테이너 포트]` 플래그: 고립된 컨테이너 네트워크에 포트를 열어주는 커맨드.
+- `--name [컨테이너 이름]`
+- detached mode: 백그라운드에서 도커 앱을 실행하는 것을 의미. (예시 기준으로, 서버 실행한다고 계속 터미널 띄워 놓을 수는 없으니까~) `-d` 플래그.
+- `docker ps`: 실행중인 프로세스 목록을 확인. `-a` 플래그를 추가하면 시스템상의 모든 컨테이너를 볼 수 있다.
+- `docker stop [프로세스 이름]`: 프로세스 종료. 
+- `docker restart`: 종료된 컨테이너를 다시 띄운다.
+- `docker rm [컨테이너 이름]`: 컨테이너 제거. 컨테이너에서 실행 중이던 프로세스가 중지되고, 컨테이너에 대한 메타데이터가 제거된다. 
+
+### Use containers for development
+- 컨테이너와 로컬 데이터베이스
+  1. 볼륨을 생성하여 데이터와 설정값을 저장하도록 하자
+    ```bash
+      docker volume create mongodb
+      docker volume create mongodb_config
+    ```
+  2. 앱-데이터베이스 간의 네트워크를 생성해 주자(user-defined bridge network). 
+  ```bash
+    docker network create mongodb
+  ```
+  3. 컨테이너에서 몽고디비를 실행하고, 1,2에서 생성한 볼륨과 네트워크를 컨테이너에 연결해 주자. 
+  ```bash
+    docker run -it --rm -d -v mongodb:/data/db \
+    -v mongodb_config:/data/configdb -p 27017:27017 \
+    --network mongodb \
+    --name mongodb \
+    mongo
+
+  ```
+  4. 몽고디비를 사용할 수 있게 되었으니 이미지를 리빌드해준다. 
+  5. 컨테이너를 실행한다. 이 때, 환경변수가 필요하다면 `-e` 플래그를 통해 설정해 준다. 
+  ```bash
+    docker run \
+    -it --rm -d \
+    --network mongodb \
+    --name rest-server \
+    -p 8000:8000 \
+    -e CONNECTIONSTRING=mongodb://mongodb:27017/notes \
+  node-docker
+  ``` 
+- compose로 로컬 개발하기
+
+  - `docker run` 시에 사용할 플래그를 compose 파일에 작성하자. 예제에서 작성한 yaml파일을 실행하면, 하나의 커맨드로 몽고디비와 우리 앱을 동시에 실행할 수 있다. 
