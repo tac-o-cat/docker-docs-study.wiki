@@ -138,5 +138,13 @@ WEEK 2
   node-docker
   ``` 
 - compose로 로컬 개발하기
-
   - `docker run` 시에 사용할 플래그를 compose 파일에 작성하자. 예제에서 작성한 yaml파일을 실행하면, 하나의 커맨드로 몽고디비와 우리 앱을 동시에 실행할 수 있다. 
+
+### Run your Tests using Node.js and Mocha frameworks
+- `멀티 스테이지 도커파일`: 다수의 스테이지를 한 파일에 정의하도록 만들 수 있다
+- `FROM node:14.15.4 as base`와 같이 베이스 이미지에 alias를 붙일 수 있음.
+- `docker build -t node-docker --target test`: `--target` 플래그로 실행하고자 하는 빌드 스테이지를 명시할 수 있다.
+- `RUN`: 커맨드를 실행한다는 점에서는 `CMD`와 같지만, `CMD`는 컨테이너에서 이미지를 실행(run)할 때 실행되고 `RUN`은 이미지 빌드 중 실행된다. `RUN`에 설정한 커맨드가 실패하면 빌드도 실패한다. 
+
+### Configure CI/CD for your application
+- 
