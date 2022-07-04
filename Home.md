@@ -1,6 +1,7 @@
 # 🗺️ Roadmap
 - 1주차(6/27): [get started](https://docs.docker.com/get-started/)
 - 2주차(7/4): [language-specific guides](https://docs.docker.com/language/)에서 하나 골라서 따라해 보기, discussions 활용해 보기(optional) 
+- 3주차(7/12): [Develop with Docker](https://docs.docker.com/develop/)의 [build images](https://docs.docker.com/develop/develop-images/dockerfile_best-practices/)까지 
 
 # 📝 Note
 - 위키 페이지는 자유롭게 사용해주세요.
