@@ -146,5 +146,75 @@ WEEK 2
 - `docker build -t node-docker --target test`: `--target` 플래그로 실행하고자 하는 빌드 스테이지를 명시할 수 있다.
 - `RUN`: 커맨드를 실행한다는 점에서는 `CMD`와 같지만, `CMD`는 컨테이너에서 이미지를 실행(run)할 때 실행되고 `RUN`은 이미지 빌드 중 실행된다. `RUN`에 설정한 커맨드가 실패하면 빌드도 실패한다. 
 
-### Configure CI/CD for your application
-- 
+## Develop with Docker
+### Best practices for writing Dockerfiles
+- 도커파일의 각 명령은 하나의 레이어를 구성한다. 
+- 컨테이너를 생성하면, 쌓인 레이어의 최상단에는 *쓸 수 있는* 레이어가 하나 추가되는데, 실행 중인 컨테이너에서 발생하는 모든 변경 사항이 writable layer에 기록된다. 
+1. General guidelines and recommendations
+**Create ephemeral containers**
+- 최소한의 설정으로 리빌드되고 대체될 수 있는 컨테이너를 만들 것
+**Understand build context**
+- `docker build` 커맨드를 실행한 디렉토리가 빌드 컨텍스트(도커파일의 위치와 상관 없음). 
+- 도커파일은 빌드 컨텍스트 안에 위치한 것이 기본 가정이나, `-f` 플래그를 사용하여 도커파일의 위치를 명시할 수도 있다.
+- 빌드 컨텍스트에 쓸모없는 파일이 포함되어 있는지 점검할 것. 도커파일을 빌드할 때 출력되는 메시지로 빌드컨텍스트 파일 크기를 알 수 있다. (`Sending build context to Docker daemon ~`)
+**Pipe Dockerfile through `stdin`**
+- 디스크에 도커파일을 생성하지 않거나, 추후 유지되지 않는 도커파일을 사용해야 할 때 유용하다
+```bash
+# 빌드 컨텍스트는 생략, stdin으로 도커파일을 전달
+docker build -t myimage:latest -<<EOF
+FROM busybox
+RUN echo "hello world"
+EOF
+```
+- 파일을 이미지에 복사할 필요가 없을 때는 빌드 컨텍스트를 생략해도 좋다. 빌드 속도가 빨라짐. (c.f. 일부 파일을 빌드 컨텍스트로부터 제외하려면 dockerignore 파일에 추가할 것)
+- 로컬 or 리모트의 빌드 컨텍스트를 사용하지만, 도커파일은 stdin으로 입력하려면 다음 커맨드를 사용한다.
+```bash
+# -f 플래그 뒤에 하이픈을 붙여서, stdin에서 도커파일을 읽도록 한다
+docker build [OPTIONS] -f- 빌드_컨텍스트_패스
+```
+- 리모트 레포를 빌드 컨텍스트로 사용할 때, 도커는 로컬 머신에 레포지토리를 우선 클론한 후, 데몬으로 파일을 보내는 과정을 거친다. 따라서 호스트 머신에 깃이 설치되어 있어야 함.
+**Exclude with .dockerignore**
+**Use multi-stage builds**
+- 다중 스테이지 빌드를 사용하면 중간 레이어나 파일의 갯수를 줄일 필요 없이 최종 이미지 사이즈를 크게 줄일 수 있다. 
+- 이미지는 빌드 과정 중 마지막 단계에 생성되므로, 빌드 캐시를 레버리지하면 이미지 레이어를 최소화 할 수 있다. 
+  - 변경 횟수가 가장 작은 레이어부터 배치하도록 할 것
+**Don't install unnecessary packages**
+**Decouple applications**
+- 관심사에 따라 컨테이너를 쪼갤 것
+**Minimize the number of layers**
+- 기존 버전의 도커에서는 성능 문제로 이미지 레이어 갯수를 줄이는 것이 매우 중요했는데, 성능 면에서의 제약을 어느 정도 극복할 수 있도록 다음 기능이 추가되었다.
+  - RUN/COPY/ADD 만 레이어를 만들고, 다른 명령은 일시적인 이미지만 생성한다.
+  - 가능하면 다중 스테이지 빌드를 사용하고, 최종 이미지에 필요한 아티팩트만 카피할 것.
+**Sort multi-line arguments**
+- 인자를 여러개 사용할 경우, [영숫자식](https://ko.wikipedia.org/wiki/%EC%98%81%EC%88%AB%EC%9E%90)으로 정렬하여 가독성과 유지보수 시 편리함을 높이도록 하자. 역슬래시와 스페이스 조합도 유용함.
+**Leverage build cache**
+- 도커파일 명령어를 실행할 때 도커는 재사용 할 수 있는 이미지가 있는지 확인하고, 캐시가 없다면 새로운 이미지를 생성한다.
+### Dockerfile instructions
+**FROM** 
+- 가능하면 현재 공식 이미지를 베이스로 사용할 것. 
+**LABEL**
+- 프로젝트 별로 이미지를 관리하고, 라이센스 정보를 기록하고, 자동화를 위한 목적 등등을 위해 이미지에 라벨을 추가할 수 있다. 
+**RUN**
+- RUN이 너무 길면 역슬래시로 나눠주도록 하자. 
+- apt-get: 하나의 RUN 문에 update와 install을 함께 조합하여 사용해야 한다(cache-busting). 각각 사용할 경우, 캐시 문제 때문에 최신 버전을 업데이트 해오지 못할 수 있다. (두번째 빌드 시, update 커맨드가 그대로여서.. 첫 번째 빌드 시 가져온 패키지 업데이트 정보를 최신이라고 인식함)
+  - 패키지 버전을 명시해서 캐시 버스팅을 할 수도 있다. 캐시 내용과 상관 없이, 늘 명시된 패키지 버전을 가져오도록 하기 때문
+  - RUN 실행 후 apt 캐시를 제거하면(`rm -rf /var/lib/apt/lists/*`) apt 캐시를 날려주므로 이미지 사이즈도 줄어든다.
+- 파이프 사용: 파이프를 사용하면 파이프로 연결한 명령 중 하나만 실행되어도 성공으로 처리된다. `set -o pipefail &&` 을 추가하면 파이프의 단계 중 하나라도 실패하면 실패로 처리된다. 
+**CMD**
+- `CMD ["executable", "param1", "param2"…]`
+**EXPOSE**
+- 통상 사용하는 포트 번호를 지정하도록 하자
+**ENV**
+- 각 ENV 명령은 새로운 중간 레이어를 생성하기 때문에, 추후 생성된 레이어에서 환경변수를 해제하지 않으면 의도치않게 계속 남아 있을 수 있다. 환경변수를 확실히 해제하려면, 설정/사용/해제를 하나의 레이어에서 하는 것이 좋다.(RUN)
+**ADD or COPY**
+- COPY는 로컬 파일을 컨테이너로 옮기는 기능, ADD는 그 외에도 다른 기능(로컬 한정 tar 추출(이 뭐지), 원격 url 지원)이 있으므로 보통 COPY사용을 더 권장한다. 
+- COPY 시 파일은 쪼개서 하기
+- ADD로 원격 url로부터 파일을 페칭하기보다 컬이나 wget을 사용하기
+**ENTRYPOINT**
+- 이미지의 메인 커멘드를 설정할 수 있다
+**VOLUME**
+**WORKDIR**
+- 항상 절대경로만 사용할 것
+- change directory 등으로 커맨드를 장황하게 늘리지 말고, WORKDIR을 사용하시오
+**ONBUILD**
+- 도커파일 빌드가 끝나면 실행되며, 현재 이미지로부터 파생된 자식 이미지를 실행한다. 부모가 자식에게 지시하는 명령
