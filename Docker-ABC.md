@@ -148,9 +148,9 @@ WEEK 2
 
 WEEK 3
 ================
-- 👍 헷갈리던 점이 정리가 많이 됨
-- 🤔 
-- 👎 
+- 👍 헷갈리던 점이 정리가 많이 됨. 특히 도커 파일 쓰는 법 보면서 많이 배움.
+- 🤔 예제를 읽을 때 어려운 부분이 몇 있었음
+- 👎 열심히 읽어도 한 주 지나면 자꾸 잊어버려서 아쉬움(이런저런 정보를 인덱싱 하는 것에 의의를 두는 중..)
 
 ## Develop with Docker
 ### Best practices for writing Dockerfiles
@@ -224,3 +224,35 @@ docker build [OPTIONS] -f- 빌드_컨텍스트_패스
 - change directory 등으로 커맨드를 장황하게 늘리지 말고, WORKDIR을 사용하시오
 **ONBUILD**
 - 도커파일 빌드가 끝나면 실행되며, 현재 이미지로부터 파생된 자식 이미지를 실행한다. 부모가 자식에게 지시하는 명령
+
+## Build images with BuildKit
+## Use multi-stage builds
+- 가독성 & 유지보수 면에서 좋음
+### Before multi-stage builds
+- 레이어에서 사용하지 않는 아티펙트를 최대한 줄여, 가능한 작은 레이어를 유지하도록 권장됨
+- 개발 환경 - 프로덕션 환경으로 도커파일을 나눠, 프로덕션에서는 더 작은 이미지를 구성하도록 하는 경우가 많았음(builder pattern) -> 현재는 권장되지 않음
+
+### use multi-stage builds
+- 하나의 도커파일에 여러 개의 FROM 을 사용하여 다중 스테이지 빌드를 구성할 수 있다. 
+- `FROM` 문 사용. 각 명령은 새로운 빌드 스테이지.
+-  스테이지에서 스테이지로, 선별적으로 필요한 아티펙트를 복사할 수 있다. 즉 마지막 이미지에는 필요 없는 부분은 제할 수 있음.
+- 빌드 과정에서의 복잡성이 크게 줄어든다 
+
+### Name your build stages
+- FROM 문에 `AS 이름`으로 빌드 스테이지 명명 가능
+- COPY 시 스테이지 인덱스를 대신하여 이름을 사용할 수 있음
+
+### Stop at specific build stage
+- 특정 빌드 스테이지 디버깅 시 / 디버그 스테이지와 프로덕션 스테이지를 분리하여 프로덕션 스테이지를 린하게 유지할 수 있음 / 테스트 - 프로덕션  스테이지에 다른 데이터를 사용할 때
+### Use an external image as a stage
+### Use a previous stage as a new stage
+
+## Manage images
+- 도커헙  / 도커 레지스트리 
+
+## Create a base image
+### Create a simple parent image using scratch
+- `FROM scratch`
+
+
+
