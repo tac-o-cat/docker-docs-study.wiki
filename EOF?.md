@@ -1,3 +1,4 @@
+참고 링크[https://superuser.com/questions/1003760/what-does-eof-do]
 The general form for a here document is:
 
 command << delimiter
