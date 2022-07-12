@@ -146,6 +146,12 @@ WEEK 2
 - `docker build -t node-docker --target test`: `--target` 플래그로 실행하고자 하는 빌드 스테이지를 명시할 수 있다.
 - `RUN`: 커맨드를 실행한다는 점에서는 `CMD`와 같지만, `CMD`는 컨테이너에서 이미지를 실행(run)할 때 실행되고 `RUN`은 이미지 빌드 중 실행된다. `RUN`에 설정한 커맨드가 실패하면 빌드도 실패한다. 
 
+WEEK 3
+================
+- 👍 헷갈리던 점이 정리가 많이 됨
+- 🤔 
+- 👎 
+
 ## Develop with Docker
 ### Best practices for writing Dockerfiles
 - 도커파일의 각 명령은 하나의 레이어를 구성한다. 
